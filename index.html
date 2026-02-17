@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Administrativo - Sacolão</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --accent: #27ae60;
+            --bg: #f4f6f7;
+            --white: #fff;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar */
+        aside {
+            width: 250px;
+            background: var(--primary);
+            color: var(--white);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        aside h2 {
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        aside nav button {
+            background: none;
+            border: none;
+            color: #bdc3c7;
+            width: 100%;
+            text-align: left;
+            padding: 15px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: 0.3s;
+        }
+
+        aside nav button:hover,
+        aside nav button.active {
+            color: var(--white);
+            background: var(--secondary);
+            border-radius: 5px;
+        }
+
+        /* Main Content */
+        main {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        h1 {
+            margin-bottom: 2rem;
+            color: var(--primary);
+        }
+
+        .card {
+            background: var(--white);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #f8f9fa;
+        }
+
+        /* Actions */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: var(--white);
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: var(--white);
+        }
+
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 0.8rem;
+        }
+
+        .store-list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .store-actions a {
+            color: var(--primary);
+            text-decoration: none;
+            margin-right: 10px;
+        }
+
+        /* Tabs */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .color-preview {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: inline-block;
+            border: 1px solid #ddd;
+            vertical-align: middle;
+            margin-left: 10px;
+        }
+
+        /* Login Styles */
+        .login-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .login-box {
+            background: var(--white);
+            padding: 3rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .login-boximg {
+            margin-bottom: 20px;
+        }
+
+        .login-box input {
+            background: #f8f9fa;
+        }
+    </style>
+</head>
+
+<body>
+
+    <aside id="admin-sidebar" style="display: none;">
+        <h2><i class="fas fa-cogs"></i> Admin</h2>
+        <nav>
+            <button class="active" onclick="showTab('dashboard')"><i class="fas fa-store"></i> Minhas Lojas</button>
+            <button onclick="logout()"><i class="fas fa-sign-out-alt"></i> Sair</button>
+        </nav>
+    </aside>
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="login-container">
+        <div class="login-box">
+            <img src="favicon.png" alt="HortiFlow" style="height: 80px; margin-bottom: 20px;">
+            <div class="form-group">
+                <label>Usuário</label>
+                <input type="text" id="admin-user" placeholder="Digite seu usuário">
+            </div>
+            <div class="form-group">
+                <label>Senha</label>
+                <input type="password" id="admin-pass" placeholder="********">
+            </div>
+            <button class="btn btn-primary" onclick="adminLogin()"
+                style="width: 100%; margin-top: 10px;">Entrar</button>
+            <p id="login-error" style="color: red; margin-top: 10px; display: none;">Dados incorretos!</p>
+        </div>
+    </div>
+
+    <!-- Main Content (Hidden by default) -->
+    <main class="container" style="display: none;">
+        <div id="dashboard" class="tab-content active">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h1>Gerenciar Lojas</h1>
+                <button class="btn btn-primary" onclick="openStoreModal()">+ Nova Loja</button>
+            </div>
+
+            <div class="card">
+                <div id="store-list">
+                    <!-- Stores injected here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Store Edit Modal (Simulated) -->
+        <div id="store-modal" class="card tab-content">
+            <div style="display:flex; justify-content:space-between;">
+                <h2 id="modal-title">Nova Loja</h2>
+                <button class="btn btn-danger btn-sm" onclick="showTab('dashboard')">Fechar</button>
+            </div>
+
+            <input type="hidden" id="edit-store-id">
+
+            <div class="form-group">
+                <label>Nome da Loja</label>
+                <input type="text" id="store-name" placeholder="Ex: Sacolão Central">
+            </div>
+
+            <div class="form-group">
+                <label>Slug (URL) - Ex: sacolao-central</label>
+                <input type="text" id="store-slug" placeholder="sacolao-central">
+            </div>
+
+            <div class="form-group">
+                <label>WhatsApp (somente números)</label>
+                <input type="text" id="store-whatsapp" placeholder="5534999999999">
+            </div>
+
+            <div class="form-group">
+                <label>Logo (JPG/PNG - Máx 500KB)</label>
+                <input type="file" id="store-logo-file" accept="image/jpeg, image/png">
+                <input type="hidden" id="store-logo"> <!-- Stores Base64 -->
+                <small id="logo-preview-msg"></small>
+            </div>
+
+            <div class="form-group">
+                <label>Imagem de Fundo (JPG/PNG - Máx 1MB)</label>
+                <input type="file" id="store-hero-file" accept="image/jpeg, image/png">
+                <input type="hidden" id="store-hero"> <!-- Stores Base64 -->
+                <small id="hero-preview-msg"></small>
+            </div>
+
+            <div style="display:flex; gap:20px;">
+                <div class="form-group" style="flex:1;">
+                    <label>Cor Primária</label>
+                    <input type="color" id="store-primary" value="#FF8C00">
+                </div>
+                <div class="form-group" style="flex:1;">
+                    <label>Cor Secundária</label>
+                    <input type="color" id="store-secondary" value="#2E8B57">
+                </div>
+            </div>
+
+            <h3>Endereço da Loja</h3>
+            <p style="font-size:0.9rem; color:#7f8c8d; margin-bottom:10px;">Digite o endereço para calcularmos o frete
+                automaticamente.</p>
+
+            <div class="form-group">
+                <label>Buscar Endereço (Uberlândia)</label>
+                <div style="display:flex; gap:10px;">
+                    <input type="text" id="store-address-search" placeholder="Ex: Rua Rondônia, 155, Santa Rosa">
+                    <button class="btn btn-primary" onclick="searchStoreAddress()">Buscar</button>
+                </div>
+                <small id="addr-msg"></small>
+            </div>
+
+            <input type="hidden" id="store-lat" value="-18.8970">
+            <input type="hidden" id="store-lon" value="-48.2910">
+
+            <hr>
+
+            <h3>Produtos</h3>
+            <div style="max-height: 300px; overflow-y:auto; border:1px solid #eee; padding:10px; margin-bottom:20px;">
+                <table id="product-table">
+                    <thead>
+                        <tr>
+                            <th>Imagem</th> <!-- New Column -->
+                            <th>Nome</th>
+                            <th>Preço</th>
+                            <th>Categoria</th>
+                            <th>Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="product-list-body">
+                        <!-- Products -->
+                    </tbody>
+                </table>
+                <button class="btn btn-primary btn-sm" style="margin-top:10px;" onclick="addProductRow()">+ Adicionar
+                    Produto</button>
+            </div>
+
+            <button class="btn btn-primary" onclick="saveStore()">Salvar Loja</button>
+            <button class="btn btn-danger" onclick="deleteStore()" id="btn-delete-store" style="display:none;">Excluir
+                Loja</button>
+        </div>
+    </main>
+
+    <!-- Firebase Compat SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <!-- Init Firebase -->
+    <script src="firebase-init.js"></script>
+
+    <!-- App Logic -->
+    <script src="admin.js"></script>
+</body>
+
+</html>

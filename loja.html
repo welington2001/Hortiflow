@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sacolão Delivery</title>
+    <meta property="og:title" content="Sacolão Delivery">
+    <meta property="og:description" content="Frutas e Verduras Fresquinhas na sua Porta!">
+    <meta property="og:image" content="https://hortiflow.shop/favicon.png">
+    <meta property="og:url" content="https://hortiflow.shop">
+    <meta property="og:type" content="website">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="container header-content">
+            <div class="logo">
+                <i class="fas fa-leaf"></i>
+                <span>Carregando...</span>
+            </div>
+            <nav>
+                <button id="cart-btn" class="cart-btn">
+                    <i class="fas fa-shopping-basket"></i>
+                    <span id="cart-count">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container hero-text">
+            <h1>Frutas e Verduras Fresquinhas na sua Porta!</h1>
+            <p>Delivery rápido e qualidade garantida em Uberlândia - MG.</p>
+            <a href="#catalogo" class="cta-btn">Faça seu Pedido</a>
+        </div>
+    </section>
+
+    <!-- Catalog -->
+    <section id="catalogo" class="products">
+        <div class="container">
+            <h2>Nossas Ofertas</h2>
+            <div id="catalog-container">
+                <!-- Products injected by JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Cart Modal -->
+    <div id="cart-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h2>Seu Carrinho</h2>
+
+            <div id="cart-items">
+                <!-- Cart items here -->
+            </div>
+
+            <div class="cart-address-section">
+                <h3>Entrega</h3>
+                <label for="address-search">Endereço em Uberlândia:</label>
+                <div class="autocomplete-wrapper">
+                    <input type="text" id="address-search" placeholder="Digite sua rua..."
+                        oninput="searchAddress(this.value)">
+                    <div id="address-results" class="autocomplete-results"></div>
+                </div>
+
+                <div class="address-details" id="address-details" style="display:none;">
+                    <input type="number" id="address-number" placeholder="Número">
+                    <input type="text" id="address-comp" placeholder="Complemento (Opcional)">
+                </div>
+                <p id="calc-msg"></p>
+            </div>
+
+            <div class="cart-summary">
+                <p>Subtotal: <span id="cart-subtotal">R$ 0,00</span></p>
+                <p>Entrega: <span id="cart-delivery">R$ 0,00</span></p>
+                <h3>Total: <span id="cart-total">R$ 0,00</span></h3>
+                <button class="checkout-btn" onclick="checkout()">Finalizar Pedido (WhatsApp)</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2024 HortiFlow. Uberlândia - MG.</p>
+    </footer>
+
+    <!-- Firebase Compat SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <!-- Init Firebase -->
+    <script src="firebase-init.js"></script>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
