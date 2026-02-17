@@ -5,39 +5,71 @@ let editingStoreId = null;
 
 // Login Logic
 document.addEventListener('DOMContentLoaded', async () => {
-    checkLogin();
+    // Listen for auth state changes
+    firebase.auth().onAuthStateChanged((user) => {
+        if (user) {
+            // User is signed in.
+            console.log("User is logged in:", user.email);
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('admin-sidebar').style.display = 'flex';
+            document.querySelector('main').style.display = 'block';
+            loadStores();
+        } else {
+            // User is signed out.
+            console.log("User is logged out");
+            document.getElementById('login-screen').style.display = 'flex';
+            document.getElementById('admin-sidebar').style.display = 'none';
+            document.querySelector('main').style.display = 'none';
+        }
+    });
 });
 
-function checkLogin() {
-    const isLoggedIn = sessionStorage.getItem('admin_logged_in');
-    if (isLoggedIn === 'true') {
-        document.getElementById('login-screen').style.display = 'none';
-        document.getElementById('admin-sidebar').style.display = 'flex'; // Show Sidebar
-        document.querySelector('main').style.display = 'block';
-        loadStores();
-    } else {
-        document.getElementById('login-screen').style.display = 'flex';
-        document.getElementById('admin-sidebar').style.display = 'none'; // Hide Sidebar
-        document.querySelector('main').style.display = 'none';
-    }
-}
-
-function adminLogin() {
-    const user = document.getElementById('admin-user').value;
-    const pass = document.getElementById('admin-pass').value;
+async function adminLogin() {
+    const userEmail = document.getElementById('admin-user').value;
+    const userPass = document.getElementById('admin-pass').value;
     const errorMsg = document.getElementById('login-error');
 
-    if (user === 'admin_hortiflow' && pass === '3uQu3r0C@f3') {
-        sessionStorage.setItem('admin_logged_in', 'true');
-        checkLogin();
-    } else {
+    // Simple validation
+    if (!userEmail || !userPass) {
+        errorMsg.innerText = "Digite e-mail e senha.";
+        errorMsg.style.display = 'block';
+        return;
+    }
+
+    // Ensure email format (simple check) if user just typed "admin"
+    let email = userEmail;
+    if (!email.includes('@')) {
+        // Optional: Assume a default domain if user enters just a username, 
+        // OR just fail. Better to force full email usage for Firebase.
+        // For now, let's warn.
+        errorMsg.innerText = "Use um e-mail válido (ex: admin@hortiflow.com).";
+        errorMsg.style.display = 'block';
+        return;
+    }
+
+    try {
+        await firebase.auth().signInWithEmailAndPassword(email, userPass);
+        // onAuthStateChanged will handle the UI update
+        errorMsg.style.display = 'none';
+    } catch (error) {
+        console.error("Login failed:", error);
+        let msg = "Erro ao entrar.";
+        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+            msg = "E-mail ou senha incorretos.";
+        } else if (error.code === 'auth/invalid-email') {
+            msg = "E-mail inválido.";
+        }
+        errorMsg.innerText = msg;
         errorMsg.style.display = 'block';
     }
 }
 
 function logout() {
-    sessionStorage.removeItem('admin_logged_in');
-    window.location.reload(true); // Force reload from server
+    firebase.auth().signOut().then(() => {
+        window.location.reload();
+    }).catch((error) => {
+        console.error("Logout error:", error);
+    });
 }
 
 async function loadStores() {
@@ -63,16 +95,45 @@ function renderStoreList() {
     stores.forEach(store => {
         const div = document.createElement('div');
         div.className = 'store-list-item';
-        div.innerHTML = `
-            <div>
-                <strong>${store.name}</strong> <br>
-                <small style="color:#7f8c8d;">/${store.id}</small>
-            </div>
-            <div class="store-actions">
-                <a href="loja.html?store=${store.id}" target="_blank" class="btn btn-sm btn-primary">Ver Loja</a>
-                <button class="btn btn-sm" onclick="editStore('${store.id}')">Editar</button>
-            </div>
-        `;
+
+        // Create elements safely to prevent XSS
+        const infoDiv = document.createElement('div');
+
+        const nameStrong = document.createElement('strong');
+        nameStrong.textContent = store.name;
+
+        const br = document.createElement('br');
+
+        const idSmall = document.createElement('small');
+        idSmall.style.color = '#7f8c8d';
+        idSmall.textContent = `/${store.id}`;
+
+        infoDiv.appendChild(nameStrong);
+        infoDiv.appendChild(br);
+        infoDiv.appendChild(idSmall);
+
+        const actionsDiv = document.createElement('div');
+        actionsDiv.className = 'store-actions';
+
+        const viewBtn = document.createElement('a');
+        viewBtn.href = `loja.html?store=${store.id}`;
+        viewBtn.target = '_blank';
+        viewBtn.className = 'btn btn-sm btn-primary';
+        viewBtn.textContent = 'Ver Loja';
+
+        const editBtn = document.createElement('button');
+        editBtn.className = 'btn btn-sm';
+        editBtn.textContent = 'Editar';
+        editBtn.onclick = () => editStore(store.id);
+
+        actionsDiv.appendChild(viewBtn);
+        // Add space
+        actionsDiv.appendChild(document.createTextNode(' '));
+        actionsDiv.appendChild(editBtn);
+
+        div.appendChild(infoDiv);
+        div.appendChild(actionsDiv);
+
         list.appendChild(div);
     });
 }
@@ -261,27 +322,85 @@ function addProductRow(product = { name: '', price: 0, category: 'Frutas', image
     const isCustom = product.image && product.image.startsWith('data:image');
     const imgSrc = product.image || 'https://placehold.co/50?text=Foto';
 
-    tr.innerHTML = `
-        <td style="width: 80px; text-align: center;">
-            <img src="${imgSrc}" class="prod-img-preview" style="width: 50px; height: 50px; object-fit: cover; border-radius: 5px; display: block; margin: 0 auto 5px;">
-            <label class="btn btn-sm btn-primary" style="padding: 2px 5px; font-size: 0.7rem; cursor: pointer;">
-                Trocar
-                <input type="file" onchange="handleProductImageUpload(this)" accept="image/jpeg, image/png" style="display: none;">
-            </label>
-            <input type="hidden" class="prod-img-data" value="${isCustom ? product.image : ''}">
-        </td>
-        <td><input type="text" class="prod-name" value="${product.name}" placeholder="Nome"></td>
-        <td><input type="number" class="prod-price" value="${product.price}" step="0.10"></td>
-        <td>
-            <select class="prod-cat">
-                <option value="Frutas" ${product.category === 'Frutas' ? 'selected' : ''}>Frutas</option>
-                <option value="Verduras" ${product.category === 'Verduras' ? 'selected' : ''}>Verduras</option>
-                <option value="Legumes" ${product.category === 'Legumes' ? 'selected' : ''}>Legumes</option>
-                <option value="Diversos" ${product.category === 'Diversos' ? 'selected' : ''}>Diversos</option>
-            </select>
-        </td>
-        <td><button class="btn btn-danger btn-sm" onclick="this.closest('tr').remove()">X</button></td>
-    `;
+    // Image Cell
+    const tdImg = document.createElement('td');
+    tdImg.style.width = '80px';
+    tdImg.style.textAlign = 'center';
+
+    const imgPreview = document.createElement('img');
+    imgPreview.src = imgSrc;
+    imgPreview.className = 'prod-img-preview';
+    imgPreview.style.cssText = 'width: 50px; height: 50px; object-fit: cover; border-radius: 5px; display: block; margin: 0 auto 5px;';
+
+    const label = document.createElement('label');
+    label.className = 'btn btn-sm btn-primary';
+    label.style.cssText = 'padding: 2px 5px; font-size: 0.7rem; cursor: pointer;';
+    label.textContent = 'Trocar '; // trailing space
+
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/jpeg, image/png';
+    fileInput.style.display = 'none';
+    fileInput.onchange = function () { handleProductImageUpload(this); };
+
+    label.appendChild(fileInput);
+
+    const hiddenInput = document.createElement('input');
+    hiddenInput.type = 'hidden';
+    hiddenInput.className = 'prod-img-data';
+    hiddenInput.value = isCustom ? product.image : '';
+
+    tdImg.appendChild(imgPreview);
+    tdImg.appendChild(label);
+    tdImg.appendChild(hiddenInput);
+
+    // Name Cell
+    const tdName = document.createElement('td');
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.className = 'prod-name';
+    nameInput.placeholder = 'Nome';
+    nameInput.value = product.name; // Safe assignment
+    tdName.appendChild(nameInput);
+
+    // Price Cell
+    const tdPrice = document.createElement('td');
+    const priceInput = document.createElement('input');
+    priceInput.type = 'number';
+    priceInput.className = 'prod-price';
+    priceInput.step = '0.10';
+    priceInput.value = product.price; // Safe assignment
+    tdPrice.appendChild(priceInput);
+
+    // Category Cell
+    const tdCat = document.createElement('td');
+    const select = document.createElement('select');
+    select.className = 'prod-cat';
+
+    ['Frutas', 'Verduras', 'Legumes', 'Diversos'].forEach(cat => {
+        const option = document.createElement('option');
+        option.value = cat;
+        option.textContent = cat;
+        if (product.category === cat) option.selected = true;
+        select.appendChild(option);
+    });
+    tdCat.appendChild(select);
+
+    // Action Cell
+    const tdAction = document.createElement('td');
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn btn-danger btn-sm';
+    delBtn.textContent = 'X';
+    delBtn.onclick = function () { this.closest('tr').remove(); };
+    tdAction.appendChild(delBtn);
+
+    // Append all cells
+    tr.appendChild(tdImg);
+    tr.appendChild(tdName);
+    tr.appendChild(tdPrice);
+    tr.appendChild(tdCat);
+    tr.appendChild(tdAction);
+
     tbody.appendChild(tr);
 }
 
